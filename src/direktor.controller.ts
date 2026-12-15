@@ -8,14 +8,19 @@ import {
   Put,
   HttpException,
   HttpStatus,
+  Header,
   UseGuards,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { hash } from 'bcryptjs';
-import { randomBytes } from 'crypto';
 import { Direktor, DirektorDocument } from './direktor.schema';
 import { SimAdminGuard, SimAuthGuard } from './auth/guards/sim-auth.guard';
+import {
+  decryptDirektorPassword,
+  encryptDirektorPassword,
+  getDirektorPasswordEncryptionSecret,
+} from './utils/direktor-password-crypto';
 
 @Controller('direktors')
 @UseGuards(SimAuthGuard, SimAdminGuard)
@@ -35,62 +40,36 @@ export class DirektorController {
     }
   }
 
-  @Post('export-credentials')
-  async resetPasswordsForExport() {
+  @Get('export-credentials')
+  @Header('Cache-Control', 'no-store, private')
+  async findCredentialsForExport() {
     try {
       const direktors = await this.direktorModel
         .find()
-        .select('_id email fullName schoolName phone region districtOrCity createdAt')
+        .select(
+          '_id email fullName schoolName phone region districtOrCity createdAt +password +passwordEncrypted',
+        )
         .lean()
         .exec();
-      const credentials: Array<{
-        _id: unknown;
-        email: string;
-        fullName: string;
-        schoolName: string;
-        phone: string;
-        region: string;
-        districtOrCity: string;
-        createdAt: string;
-        password: string;
-        passwordHash: string;
-      }> = [];
-
-      for (let i = 0; i < direktors.length; i += 10) {
-        const batch = await Promise.all(
-          direktors.slice(i, i + 10).map(async direktor => {
-            const password = randomBytes(18).toString('base64url');
-            return {
-              ...direktor,
-              password,
-              passwordHash: await hash(password, 12),
-            };
-          }),
-        );
-        credentials.push(...batch);
-      }
-
-      if (credentials.length > 0) {
-        await this.direktorModel.bulkWrite(
-          credentials.map(({ _id, passwordHash }) => ({
-            updateOne: {
-              filter: { _id },
-              update: { $set: { password: passwordHash } },
-            },
-          })),
-          { ordered: true },
-        );
-      }
-
-      return credentials.map(({ _id, password, passwordHash: _passwordHash, ...direktor }) => ({
-        ...direktor,
-        id: String(_id),
-        password,
-      }));
+      return direktors.map(({ _id, password, passwordEncrypted, ...direktor }) => {
+        const exportedPassword = passwordEncrypted
+          ? decryptDirektorPassword(
+              passwordEncrypted,
+              getDirektorPasswordEncryptionSecret(),
+            )
+          : password && !/^\$2[aby]\$\d{2}\$/.test(password)
+            ? password
+            : '';
+        return {
+          ...direktor,
+          id: String(_id),
+          password: exportedPassword,
+        };
+      });
     } catch (err) {
-      console.error('POST /direktors/export-credentials error:', err);
+      console.error('GET /direktors/export-credentials error:', err);
       throw new HttpException(
-        'Direktor parollarini yangilashda xatolik',
+        'Direktor ma’lumotlarini eksport qilishda xatolik',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
@@ -121,7 +100,12 @@ export class DirektorController {
       };
 
       if (payload.password) {
-        payload.password = await hash(payload.password, 12);
+        const plainPassword = payload.password;
+        payload.passwordEncrypted = encryptDirektorPassword(
+          plainPassword,
+          getDirektorPasswordEncryptionSecret(),
+        );
+        payload.password = await hash(plainPassword, 12);
       }
 
       const created = new this.direktorModel(payload);
@@ -143,7 +127,12 @@ export class DirektorController {
     try {
       const payload = { ...updateDirektorDto, role: 'direktor' as const };
       if (payload.password) {
-        payload.password = await hash(payload.password, 12);
+        const plainPassword = payload.password;
+        payload.passwordEncrypted = encryptDirektorPassword(
+          plainPassword,
+          getDirektorPasswordEncryptionSecret(),
+        );
+        payload.password = await hash(plainPassword, 12);
       }
 
       const updated = await this.direktorModel
@@ -188,4 +177,5 @@ export class DirektorController {
       createdAt: direktor.createdAt,
     };
   }
+
 }

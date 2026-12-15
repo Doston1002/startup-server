@@ -28,12 +28,20 @@ This project is a real startup. You can see admin, instructor and user professio
 
 The SIM login and data APIs require `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and
 `SECRET_JWT` (or `JWT_SECRET`) to be configured in the server environment.
+Set `DIREKTOR_PASSWORD_ENCRYPTION_KEY` to a separate, stable random secret (at
+least 32 bytes) so director passwords can be encrypted at rest for admin Excel
+exports. Do not rotate this key unless you intend to lose export access to
+passwords already stored with it.
 There is no source-code fallback administrator password. Admin and director
 login responses contain a signed access token; protected API requests must send
 it as `Authorization: Bearer <token>`. Tokens expire after one hour.
 
-Director passwords are bcrypt-hashed when created or changed. Existing
+Director passwords are bcrypt-hashed for authentication and separately
+encrypted for admin Excel exports when created or changed. Existing
 plaintext director passwords are upgraded to bcrypt after a successful login.
+Directors created before encrypted password storage was introduced can only be
+exported with a password if it is still stored as plaintext; passwords already
+stored as hashes cannot be recovered. Exporting them does not change passwords.
 Student medical documents are stored outside the public static directory and
 served only through the authenticated download endpoint.
 Because director credentials were exposed, rotate all affected passwords and

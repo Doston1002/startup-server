@@ -11,6 +11,10 @@ import { Model } from 'mongoose';
 import { compare, hash } from 'bcryptjs';
 import { timingSafeEqual } from 'crypto';
 import { Direktor, DirektorDocument } from './direktor.schema';
+import {
+  encryptDirektorPassword,
+  getDirektorPasswordEncryptionSecret,
+} from './utils/direktor-password-crypto';
 
 interface LoginDto {
   email: string;
@@ -48,6 +52,10 @@ export class AuthController {
       .exec();
     if (direktor && await this.verifyDirektorPassword(body.password, direktor.password)) {
       if (!direktor.password.startsWith('$2')) {
+        direktor.passwordEncrypted = encryptDirektorPassword(
+          body.password,
+          getDirektorPasswordEncryptionSecret(),
+        );
         direktor.password = await hash(body.password, 12);
         await direktor.save();
       }

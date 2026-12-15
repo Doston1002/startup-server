@@ -11,6 +11,9 @@ export class Direktor {
   @Prop({ required: true, select: false })
   password: string;
 
+  @Prop({ select: false })
+  passwordEncrypted?: string;
+
   @Prop({ required: true, enum: ['admin', 'direktor'], default: 'direktor' })
   role: 'admin' | 'direktor';
 
