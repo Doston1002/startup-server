@@ -28,10 +28,13 @@ This project is a real startup. You can see admin, instructor and user professio
 
 The SIM login and data APIs require `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and
 `SECRET_JWT` (or `JWT_SECRET`) to be configured in the server environment.
-Set `DIREKTOR_PASSWORD_ENCRYPTION_KEY` to a separate, stable random secret (at
-least 32 bytes) so director passwords can be encrypted at rest for admin Excel
-exports. Do not rotate this key unless you intend to lose export access to
-passwords already stored with it.
+For director password exports, set `DIREKTOR_PASSWORD_ENCRYPTION_KEY` to a
+separate, stable random secret (at least 32 bytes). If it is not set, the SIM
+JWT secret is used as a fallback. Keep the effective encryption key unchanged:
+changing it prevents exporting passwords encrypted with the previous key. If
+using the JWT fallback, rotating the JWT secret also prevents exporting those
+previously encrypted passwords; director logins continue to work because their
+authentication hashes are stored separately.
 There is no source-code fallback administrator password. Admin and director
 login responses contain a signed access token; protected API requests must send
 it as `Authorization: Bearer <token>`. Tokens expire after one hour.

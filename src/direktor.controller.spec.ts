@@ -3,9 +3,43 @@ import { DirektorController } from './direktor.controller';
 import { Direktor, DirektorDocument } from './direktor.schema';
 import { Model } from 'mongoose';
 import { compare } from 'bcryptjs';
-import { decryptDirektorPassword, encryptDirektorPassword } from './utils/direktor-password-crypto';
+import {
+  decryptDirektorPassword,
+  encryptDirektorPassword,
+  getDirektorPasswordEncryptionSecret,
+} from './utils/direktor-password-crypto';
 
 describe('DirektorController', () => {
+  it('uses the configured JWT secret when no separate encryption key is set', () => {
+    const originalEncryptionKey = process.env.DIREKTOR_PASSWORD_ENCRYPTION_KEY;
+    const originalJwtSecret = process.env.JWT_SECRET;
+    const originalLegacyJwtSecret = process.env.SECRET_JWT;
+    const jwtSecret = 'test-jwt-secret-with-at-least-sixteen-bytes';
+    delete process.env.DIREKTOR_PASSWORD_ENCRYPTION_KEY;
+    process.env.JWT_SECRET = jwtSecret;
+    delete process.env.SECRET_JWT;
+
+    try {
+      expect(getDirektorPasswordEncryptionSecret()).toBe(jwtSecret);
+    } finally {
+      if (originalEncryptionKey === undefined) {
+        delete process.env.DIREKTOR_PASSWORD_ENCRYPTION_KEY;
+      } else {
+        process.env.DIREKTOR_PASSWORD_ENCRYPTION_KEY = originalEncryptionKey;
+      }
+      if (originalJwtSecret === undefined) {
+        delete process.env.JWT_SECRET;
+      } else {
+        process.env.JWT_SECRET = originalJwtSecret;
+      }
+      if (originalLegacyJwtSecret === undefined) {
+        delete process.env.SECRET_JWT;
+      } else {
+        process.env.SECRET_JWT = originalLegacyJwtSecret;
+      }
+    }
+  });
+
   it('requires authenticated admin access and omits passwords from list responses', async () => {
     const direktorModel = {
       find: jest.fn().mockReturnValue({

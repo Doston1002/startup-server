@@ -7,20 +7,27 @@ const getEncryptionKey = (secret: string) =>
     .digest();
 
 export function getDirektorPasswordEncryptionSecret(): string {
-  const secret = process.env.DIREKTOR_PASSWORD_ENCRYPTION_KEY;
-  if (!secret) {
-    throw new Error('DIREKTOR_PASSWORD_ENCRYPTION_KEY muhit o‘zgaruvchisi sozlanmagan');
+  const dedicatedSecret = process.env.DIREKTOR_PASSWORD_ENCRYPTION_KEY;
+  if (dedicatedSecret) {
+    if (Buffer.byteLength(dedicatedSecret, 'utf8') < 32) {
+      throw new Error('DIREKTOR_PASSWORD_ENCRYPTION_KEY kamida 32 bayt bo‘lishi kerak');
+    }
+    return dedicatedSecret;
   }
-  if (Buffer.byteLength(secret, 'utf8') < 32) {
-    throw new Error('DIREKTOR_PASSWORD_ENCRYPTION_KEY kamida 32 bayt bo‘lishi kerak');
+
+  const jwtSecret = process.env.JWT_SECRET || process.env.SECRET_JWT;
+  if (!jwtSecret) {
+    throw new Error(
+      'DIREKTOR_PASSWORD_ENCRYPTION_KEY yoki JWT_SECRET/SECRET_JWT muhit o‘zgaruvchisi sozlanmagan',
+    );
   }
-  return secret;
+  if (Buffer.byteLength(jwtSecret, 'utf8') < 16) {
+    throw new Error('JWT_SECRET/SECRET_JWT kamida 16 bayt bo‘lishi kerak');
+  }
+  return jwtSecret;
 }
 
 export function encryptDirektorPassword(password: string, secret: string): string {
-  if (Buffer.byteLength(secret, 'utf8') < 32) {
-    throw new Error('DIREKTOR_PASSWORD_ENCRYPTION_KEY kamida 32 bayt bo‘lishi kerak');
-  }
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', getEncryptionKey(secret), iv);
   const encrypted = Buffer.concat([cipher.update(password, 'utf8'), cipher.final()]);
@@ -29,9 +36,6 @@ export function encryptDirektorPassword(password: string, secret: string): strin
 }
 
 export function decryptDirektorPassword(encryptedPassword: string, secret: string): string {
-  if (Buffer.byteLength(secret, 'utf8') < 32) {
-    throw new Error('DIREKTOR_PASSWORD_ENCRYPTION_KEY kamida 32 bayt bo‘lishi kerak');
-  }
   const [version, ivHex, authTagHex, encryptedHex] = encryptedPassword.split(':');
   if (version !== 'v1' || !ivHex || !authTagHex || !encryptedHex) {
     throw new Error('Direktor paroli shifrlangan ma’lumoti yaroqsiz');
