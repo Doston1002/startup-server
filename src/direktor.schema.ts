@@ -35,6 +35,9 @@ export class Direktor {
   @Prop({ unique: true, sparse: true, index: true })
   pin: string;
 
+  @Prop({ default: false, index: true })
+  isBlocked: boolean;
+
   @Prop({ required: true })
   createdAt: string;
 }

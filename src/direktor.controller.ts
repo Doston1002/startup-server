@@ -149,6 +149,28 @@ export class DirektorController {
     }
   }
 
+  @Put(':id/block')
+  async block(@Param('id') id: string) {
+    const direktor = await this.direktorModel.findByIdAndUpdate(
+      id,
+      { $set: { isBlocked: true } },
+      { new: true },
+    ).exec();
+    if (!direktor) throw new HttpException('Direktor topilmadi', HttpStatus.NOT_FOUND);
+    return this.toPublicDirektor(direktor);
+  }
+
+  @Put(':id/unblock')
+  async unblock(@Param('id') id: string) {
+    const direktor = await this.direktorModel.findByIdAndUpdate(
+      id,
+      { $set: { isBlocked: false } },
+      { new: true },
+    ).exec();
+    if (!direktor) throw new HttpException('Direktor topilmadi', HttpStatus.NOT_FOUND);
+    return this.toPublicDirektor(direktor);
+  }
+
   @Delete(':id')
   async remove(@Param('id') id: string) {
     try {
@@ -175,6 +197,7 @@ export class DirektorController {
       phone: direktor.phone,
       region: direktor.region,
       districtOrCity: direktor.districtOrCity,
+      isBlocked: direktor.isBlocked || false,
       createdAt: direktor.createdAt,
     };
   }

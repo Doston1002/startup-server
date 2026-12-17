@@ -156,7 +156,7 @@ export class AdminService {
         fullName: direktor.fullName || '',
         role: 'DIRECTOR',
         createdAt: direktor.createdAt,
-        isBlocked: false,
+        isBlocked: direktor.isBlocked || false,
       }));
     }
 
@@ -176,7 +176,7 @@ export class AdminService {
       fullName: direktor.fullName || '',
       role: 'DIRECTOR',
       createdAt: direktor.createdAt,
-      isBlocked: false,
+      isBlocked: direktor.isBlocked || false,
     }));
     return [...normalUsers, ...directorUsers]
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())

@@ -221,6 +221,9 @@ export class AuthController {
         }).exec();
 
         if (direktor) {
+          if (direktor.isBlocked) {
+            throw new HttpException('Foydalanuvchi bloklangan', HttpStatus.FORBIDDEN);
+          }
           direktor.pin = pin;
           direktor.email = `${pin}@oneid.uz`;
           if (oneIdUserData.full_name) {
