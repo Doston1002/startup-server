@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put, Query, UsePipes, ValidationPipe } from '@nestjs/common';
 import { Auth } from 'src/auth/decorators/auth.decorator';
-import { ApproveInstructorDto, BlockUserDto, CreateDirektorDto, CreateUserDto, DeleteUserDto, DirektorActionDto, UpdateUserDto, UpdateUserRoleDto } from './admin.dto';
+import { ApproveInstructorDto, BlockUserDto, CreateDirektorDto, CreateUserDto, DeleteUserDto, UpdateUserDto, UpdateUserRoleDto } from './admin.dto';
 import { AdminService } from './admin.service';
 
 @Controller('admin')
@@ -48,6 +48,27 @@ export class AdminController {
   @Auth('ADMIN')
   async getUsersByRole(@Query('role') role: string, @Query('limit') limit: string) {
     return this.adminService.getUsersByRole(role, Number(limit) || 15);
+  }
+
+  @HttpCode(200)
+  @Get('sim-statistics')
+  @Auth('ADMIN')
+  async getSimStatistics() {
+    return this.adminService.getSimStatistics();
+  }
+
+  @HttpCode(200)
+  @Get('sim-students')
+  @Auth('ADMIN')
+  async getSimStudents(@Query('limit') limit: string) {
+    return this.adminService.getSimStudents(Number(limit) || 1000);
+  }
+
+  @HttpCode(200)
+  @Get('sim-direktors')
+  @Auth('ADMIN')
+  async getSimDirektors(@Query('limit') limit: string) {
+    return this.adminService.getSimDirektors(Number(limit) || 1000);
   }
 
   @HttpCode(200)
@@ -111,26 +132,5 @@ export class AdminController {
   @Auth('ADMIN')
   async unblockUser(@Body() body: BlockUserDto) {
     return this.adminService.unblockUser(body.userId);
-  }
-
-  @HttpCode(200)
-  @Put('block-direktor')
-  @Auth('ADMIN')
-  async blockDirektor(@Body() body: DirektorActionDto) {
-    return this.adminService.blockDirektor(body.direktorId);
-  }
-
-  @HttpCode(200)
-  @Put('unblock-direktor')
-  @Auth('ADMIN')
-  async unblockDirektor(@Body() body: DirektorActionDto) {
-    return this.adminService.unblockDirektor(body.direktorId);
-  }
-
-  @HttpCode(200)
-  @Delete('delete-direktor')
-  @Auth('ADMIN')
-  async deleteDirektor(@Body() body: DirektorActionDto) {
-    return this.adminService.deleteDirektor(body.direktorId);
   }
 }

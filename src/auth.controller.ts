@@ -50,9 +50,6 @@ export class AuthController {
       .findOne({ email: body.email })
       .select('+password')
       .exec();
-    if (direktor?.isBlocked) {
-      throw new UnauthorizedException('Foydalanuvchi bloklangan');
-    }
     if (direktor && await this.verifyDirektorPassword(body.password, direktor.password)) {
       if (!direktor.password.startsWith('$2')) {
         direktor.passwordEncrypted = encryptDirektorPassword(

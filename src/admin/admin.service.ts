@@ -9,6 +9,7 @@ import { Course, CourseDocument } from 'src/course/course.model';
 import { Instructor, InstructorDocument } from 'src/instructor/instructor.model';
 import { User, UserDocument } from 'src/user/user.model';
 import { Direktor, DirektorDocument } from 'src/direktor.schema';
+import { Student, StudentDocument } from 'src/student.schema';
 // import Stripe from 'stripe';
 
 @Injectable()
@@ -18,6 +19,7 @@ export class AdminService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(Course.name) private courseModel: Model<CourseDocument>,
     @InjectModel(Direktor.name) private direktorModel: Model<DirektorDocument>,
+    @InjectModel(Student.name) private studentModel: Model<StudentDocument>,
     // @InjectStripe() private readonly stripeClient: Stripe,
     private readonly configService: ConfigService,
   ) {
@@ -156,7 +158,7 @@ export class AdminService {
         fullName: direktor.fullName || '',
         role: 'DIRECTOR',
         createdAt: direktor.createdAt,
-        isBlocked: direktor.isBlocked || false,
+        isBlocked: false,
       }));
     }
 
@@ -176,11 +178,83 @@ export class AdminService {
       fullName: direktor.fullName || '',
       role: 'DIRECTOR',
       createdAt: direktor.createdAt,
-      isBlocked: direktor.isBlocked || false,
+      isBlocked: false,
     }));
     return [...normalUsers, ...directorUsers]
       .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
       .slice(0, limit);
+  }
+
+  async getSimStatistics() {
+    const [
+      studentCount,
+      directorCount,
+      studentsByRegion,
+      studentsByEducationType,
+      studentsByAcademicYear,
+      directorsByRegion,
+    ] = await Promise.all([
+      this.studentModel.countDocuments().exec(),
+      this.direktorModel.countDocuments().exec(),
+      this.studentModel.aggregate([
+        { $group: { _id: '$region', count: { $sum: 1 } } },
+      ]).exec(),
+      this.studentModel.aggregate([
+        { $group: { _id: '$educationType', count: { $sum: 1 } } },
+      ]).exec(),
+      this.studentModel.aggregate([
+        { $group: { _id: '$academicYear', count: { $sum: 1 } } },
+        { $sort: { _id: -1 } },
+      ]).exec(),
+      this.direktorModel.aggregate([
+        { $group: { _id: '$region', count: { $sum: 1 } } },
+      ]).exec(),
+    ]);
+
+    return {
+      studentCount,
+      directorCount,
+      studentsByRegion: studentsByRegion.map(item => ({
+        name: item._id || 'Noma’lum',
+        count: item.count,
+      })),
+      studentsByEducationType: studentsByEducationType.map(item => ({
+        name: item._id,
+        count: item.count,
+      })),
+      studentsByAcademicYear: studentsByAcademicYear.map(item => ({
+        name: item._id || 'Noma’lum',
+        count: item.count,
+      })),
+      directorsByRegion: directorsByRegion.map(item => ({
+        name: item._id || 'Noma’lum',
+        count: item.count,
+      })),
+    };
+  }
+
+  async getSimStudents(limit: number) {
+    const students = await this.studentModel
+      .find()
+      .sort({ createdAt: -1 })
+      .limit(Math.min(Math.max(limit, 1), 5000))
+      .lean()
+      .exec();
+    return students.map(student => ({ ...student, id: String(student._id) }));
+  }
+
+  async getSimDirektors(limit: number) {
+    const directors = await this.direktorModel
+      .find()
+      .select('-password -passwordEncrypted')
+      .sort({ createdAt: -1 })
+      .limit(Math.min(Math.max(limit, 1), 5000))
+      .lean()
+      .exec();
+    return directors.map(director => ({
+      ...director,
+      id: String(director._id),
+    }));
   }
 
   async searchUser(email: string, limit: number) {
@@ -337,32 +411,6 @@ export class AdminService {
     }
 
     return this.getUserSpecificFiled(user);
-  }
-
-  async blockDirektor(direktorId: string) {
-    const direktor = await this.direktorModel.findByIdAndUpdate(
-      direktorId,
-      { $set: { isBlocked: true } },
-      { new: true },
-    );
-    if (!direktor) throw new NotFoundException('Direktor topilmadi');
-    return { id: String(direktor._id), isBlocked: true };
-  }
-
-  async unblockDirektor(direktorId: string) {
-    const direktor = await this.direktorModel.findByIdAndUpdate(
-      direktorId,
-      { $set: { isBlocked: false } },
-      { new: true },
-    );
-    if (!direktor) throw new NotFoundException('Direktor topilmadi');
-    return { id: String(direktor._id), isBlocked: false };
-  }
-
-  async deleteDirektor(direktorId: string) {
-    const direktor = await this.direktorModel.findByIdAndDelete(direktorId);
-    if (!direktor) throw new NotFoundException('Direktor topilmadi');
-    return { message: 'Direktor o\'chirildi' };
   }
 
   async deleteUser(userId: string) {
