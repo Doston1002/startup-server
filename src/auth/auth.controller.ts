@@ -99,6 +99,10 @@ import { TokenDto } from './dto/token.dto';
 import { OneIdLogoutDto } from './dto/oneid-logout.dto';
 import { OneIdService } from './oneid.service';
 import { UserActivityLogger } from 'src/logger/user-activity.logger';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { JwtService } from '@nestjs/jwt';
+import { Direktor, DirektorDocument } from 'src/direktor.schema';
 
 @Controller('auth')
 export class AuthController {
@@ -106,6 +110,8 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly oneIdService: OneIdService,
     private readonly userActivityLogger: UserActivityLogger,
+    @InjectModel(Direktor.name) private readonly direktorModel: Model<DirektorDocument>,
+    private readonly jwtService: JwtService,
   ) {}
 
   @UsePipes(new ValidationPipe())
@@ -199,6 +205,44 @@ export class AuthController {
       // 3. User ma'lumotlarini database ga saqlash va JWT token generatsiya qilish
       const result = await this.authService.processOneIdUser(oneIdUserData);
 
+      let simUser: {
+        email: string;
+        role: 'direktor';
+        accessToken: string;
+        schoolName: string;
+        region: string;
+        districtOrCity: string;
+      } | undefined;
+
+      const pin = oneIdUserData.pin?.trim();
+      if (pin) {
+        const direktor = await this.direktorModel.findOne({
+          $or: [{ pin }, { email: `${pin}@oneid.uz` }],
+        }).exec();
+
+        if (direktor) {
+          direktor.pin = pin;
+          direktor.email = `${pin}@oneid.uz`;
+          if (oneIdUserData.full_name) {
+            direktor.fullName = oneIdUserData.full_name;
+          }
+          await direktor.save();
+
+          const accessToken = await this.jwtService.signAsync(
+            { sub: String(direktor._id), email: direktor.email, role: 'direktor', scope: 'sim' },
+            { expiresIn: '1h' },
+          );
+          simUser = {
+            email: direktor.email,
+            role: 'direktor',
+            accessToken,
+            schoolName: direktor.schoolName,
+            region: direktor.region,
+            districtOrCity: direktor.districtOrCity,
+          };
+        }
+      }
+
       // Odam o'qiydigan xabar bilan log yozish
       this.userActivityLogger.logUserActivity({
         ip: req.ip || (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress,
@@ -219,6 +263,7 @@ export class AuthController {
         success: true,
         ...result, // user va tokenlar
         oneIdAccessToken: accessToken, // OneID access_token ni frontendga qaytarish (logout uchun)
+        simUser,
       };
     } catch (error: any) {
       throw new HttpException(

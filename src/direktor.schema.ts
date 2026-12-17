@@ -8,7 +8,7 @@ export class Direktor {
   @Prop({ required: true, unique: true })
   email: string;
 
-  @Prop({ required: true, select: false })
+  @Prop({ default: '', select: false })
   password: string;
 
   @Prop({ select: false })
@@ -17,20 +17,23 @@ export class Direktor {
   @Prop({ required: true, enum: ['admin', 'direktor'], default: 'direktor' })
   role: 'admin' | 'direktor';
 
-  @Prop({ required: true })
+  @Prop({ default: '' })
   fullName: string;
 
-  @Prop({ required: true })
+  @Prop({ default: '' })
   schoolName: string;
 
-  @Prop({ required: true })
+  @Prop({ default: '' })
   phone: string;
 
-  @Prop({ required: true })
+  @Prop({ default: '' })
   region: string;
 
-  @Prop({ required: true })
+  @Prop({ default: '' })
   districtOrCity: string;
+
+  @Prop({ unique: true, sparse: true, index: true })
+  pin: string;
 
   @Prop({ required: true })
   createdAt: string;

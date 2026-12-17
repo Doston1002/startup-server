@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put, Query, UsePipes, ValidationPipe } from '@nestjs/common';
 import { Auth } from 'src/auth/decorators/auth.decorator';
-import { ApproveInstructorDto, BlockUserDto, CreateUserDto, DeleteUserDto, UpdateUserDto, UpdateUserRoleDto } from './admin.dto';
+import { ApproveInstructorDto, BlockUserDto, CreateDirektorDto, CreateUserDto, DeleteUserDto, UpdateUserDto, UpdateUserRoleDto } from './admin.dto';
 import { AdminService } from './admin.service';
 
 @Controller('admin')
@@ -62,6 +62,13 @@ export class AdminController {
   @Auth('ADMIN')
   async createUser(@Body() body: CreateUserDto) {
     return this.adminService.createUser(body.email, body.fullName, body.password, body.role);
+  }
+
+  @HttpCode(201)
+  @Post('create-direktor')
+  @Auth('ADMIN')
+  async createDirektor(@Body() body: CreateDirektorDto) {
+    return this.adminService.createDirektor(body);
   }
 
   @HttpCode(200)

@@ -8,6 +8,7 @@ import { genSalt, hash } from 'bcryptjs';
 import { Course, CourseDocument } from 'src/course/course.model';
 import { Instructor, InstructorDocument } from 'src/instructor/instructor.model';
 import { User, UserDocument } from 'src/user/user.model';
+import { Direktor, DirektorDocument } from 'src/direktor.schema';
 // import Stripe from 'stripe';
 
 @Injectable()
@@ -16,6 +17,7 @@ export class AdminService {
     @InjectModel(Instructor.name) private instructorModel: Model<InstructorDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(Course.name) private courseModel: Model<CourseDocument>,
+    @InjectModel(Direktor.name) private direktorModel: Model<DirektorDocument>,
     // @InjectStripe() private readonly stripeClient: Stripe,
     private readonly configService: ConfigService,
   ) {
@@ -157,6 +159,43 @@ export class AdminService {
     }
 
     return this.getUserSpecificFiled(user);
+  }
+
+  async createDirektor(data: {
+    pin: string;
+    schoolName: string;
+    region: string;
+    districtOrCity: string;
+  }) {
+    const email = `${data.pin}@oneid.uz`;
+    const existDirektor = await this.direktorModel.findOne({
+      $or: [{ pin: data.pin }, { email }],
+    });
+    if (existDirektor) {
+      throw new BadRequestException('Bu email allaqachon mavjud');
+    }
+    const direktor = await this.direktorModel.create({
+      ...data,
+      email,
+      fullName: '',
+      phone: '',
+      password: '',
+      role: 'direktor',
+      createdAt: new Date().toISOString(),
+    });
+
+    return {
+      id: String(direktor._id),
+      email: direktor.email,
+      pin: direktor.pin,
+      role: direktor.role,
+      fullName: direktor.fullName,
+      schoolName: direktor.schoolName,
+      phone: direktor.phone,
+      region: direktor.region,
+      districtOrCity: direktor.districtOrCity,
+      createdAt: direktor.createdAt,
+    };
   }
 
   async createUser(email: string, fullName?: string, password?: string, role?: 'ADMIN' | 'INSTRUCTOR' | 'USER') {

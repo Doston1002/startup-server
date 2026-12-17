@@ -44,6 +44,24 @@ export class CreateUserDto {
   role?: 'ADMIN' | 'INSTRUCTOR' | 'USER';
 }
 
+export class CreateDirektorDto {
+  @IsNotEmpty({ message: 'JSHR kiritilishi shart' })
+  @Matches(/^\d{14}$/, { message: 'JSHR 14 ta raqamdan iborat bo\'lishi kerak' })
+  pin: string;
+
+  @IsNotEmpty({ message: 'Maktab kiritilishi shart' })
+  @IsString()
+  schoolName: string;
+
+  @IsNotEmpty({ message: 'Viloyat kiritilishi shart' })
+  @IsString()
+  region: string;
+
+  @IsNotEmpty({ message: 'Tuman/Shahar kiritilishi shart' })
+  @IsString()
+  districtOrCity: string;
+}
+
 export class UpdateUserDto {
   @IsNotEmpty({ message: 'Foydalanuvchi ID kiritilishi shart' })
   @IsMongoId({ message: 'Noto\'g\'ri foydalanuvchi ID' })

@@ -36,6 +36,7 @@ import { getJWTConfig } from '../config/jwt.config';
 import { CustomerModule } from '../customer/customer.module';
 import { CustomerService } from '../customer/customer.service';
 import { User, UserSchema } from '../user/user.model';
+import { Direktor, DirektorSchema } from '../direktor.schema';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { OneIdService } from './oneid.service'; // OneID service import
@@ -47,7 +48,10 @@ import { SimAdminGuard, SimAuthGuard } from './guards/sim-auth.guard';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    MongooseModule.forFeature([
+      { name: User.name, schema: UserSchema },
+      { name: Direktor.name, schema: DirektorSchema },
+    ]),
     ConfigModule,
     CustomerModule,
     HttpModule, // OneID va reCAPTCHA API chaqiruvlari uchun

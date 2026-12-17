@@ -168,6 +168,7 @@ export class DirektorController {
     return {
       id: String(direktor._id),
       email: direktor.email,
+      pin: direktor.pin,
       role: direktor.role,
       fullName: direktor.fullName,
       schoolName: direktor.schoolName,
