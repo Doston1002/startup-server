@@ -37,6 +37,20 @@ export class AdminController {
   }
 
   @HttpCode(200)
+  @Get('user-role-stats')
+  @Auth('ADMIN')
+  async getUserRoleStats() {
+    return this.adminService.getUserRoleStats();
+  }
+
+  @HttpCode(200)
+  @Get('users-by-role')
+  @Auth('ADMIN')
+  async getUsersByRole(@Query('role') role: string, @Query('limit') limit: string) {
+    return this.adminService.getUsersByRole(role, Number(limit) || 15);
+  }
+
+  @HttpCode(200)
   @Get('search-users')
   @Auth('ADMIN')
   async searchUser(@Query('email') email: string, @Query('limit') limit: string) {

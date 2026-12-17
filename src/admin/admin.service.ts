@@ -121,6 +121,68 @@ export class AdminService {
     return users.map(user => this.getUserSpecificFiled(user));
   }
 
+  async getUserRoleStats() {
+    const [counts, directorCount] = await Promise.all([
+      this.userModel.aggregate([
+        { $group: { _id: '$role', count: { $sum: 1 } } },
+      ]),
+      this.direktorModel.countDocuments(),
+    ]);
+    const userCounts: Record<string, number> = {
+      ALL: 0,
+      USER: 0,
+      INSTRUCTOR: 0,
+      DIRECTOR: directorCount,
+      ADMIN: 0,
+    };
+
+    counts.forEach((item: { _id?: string; count: number }) => {
+      const role = String(item._id || 'USER').toUpperCase();
+      if (role in userCounts) userCounts[role] += item.count;
+    });
+    userCounts.ALL =
+      userCounts.USER + userCounts.INSTRUCTOR + userCounts.ADMIN + directorCount;
+
+    return userCounts;
+  }
+
+  async getUsersByRole(role: string, limit: number) {
+    const normalizedRole = role?.toUpperCase();
+    if (normalizedRole === 'DIRECTOR') {
+      const directors = await this.direktorModel.find().limit(limit).sort({ createdAt: -1 }).exec();
+      return directors.map(direktor => ({
+        id: String(direktor._id),
+        email: direktor.email,
+        fullName: direktor.fullName || '',
+        role: 'DIRECTOR',
+        createdAt: direktor.createdAt,
+        isBlocked: false,
+      }));
+    }
+
+    const query =
+      normalizedRole === 'ALL' || !normalizedRole
+        ? {}
+        : { role: normalizedRole };
+    const users = await this.userModel.find(query).limit(limit).sort({ createdAt: -1 }).exec();
+    const normalUsers = users.map(user => this.getUserSpecificFiled(user));
+
+    if (normalizedRole !== 'ALL') return normalUsers;
+
+    const directors = await this.direktorModel.find().limit(limit).sort({ createdAt: -1 }).exec();
+    const directorUsers = directors.map(direktor => ({
+      id: String(direktor._id),
+      email: direktor.email,
+      fullName: direktor.fullName || '',
+      role: 'DIRECTOR',
+      createdAt: direktor.createdAt,
+      isBlocked: false,
+    }));
+    return [...normalUsers, ...directorUsers]
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime())
+      .slice(0, limit);
+  }
+
   async searchUser(email: string, limit: number) {
     let users: UserDocument[];
     if (email) {
