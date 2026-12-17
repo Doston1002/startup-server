@@ -159,20 +159,41 @@ export class AdminService {
     return this.getUserSpecificFiled(user);
   }
 
-  async createUser(email: string, fullName: string, password: string, role?: 'ADMIN' | 'INSTRUCTOR' | 'USER') {
-    const existUser = await this.userModel.findOne({ email });
+  async createUser(email: string, fullName?: string, password?: string, role?: 'ADMIN' | 'INSTRUCTOR' | 'USER') {
+    const normalizedEmail = /^\d{14}$/.test(email.trim())
+      ? `${email.trim()}@oneid.uz`
+      : email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      throw new BadRequestException('Noto\'g\'ri email yoki JSHR format');
+    }
+    const existUser = await this.userModel.findOne({ email: normalizedEmail });
     
     if (existUser) {
       throw new BadRequestException('Email allaqachon mavjud');
     }
 
-    const salt = await genSalt(10);
-    const hashedPassword = await hash(password, salt);
+    const isOneIdUser = /@oneid\.uz$/i.test(normalizedEmail);
+    if (isOneIdUser) {
+      const pin = normalizedEmail.slice(0, normalizedEmail.lastIndexOf('@')).trim();
+      if (!/^\d{14}$/.test(pin)) {
+        throw new BadRequestException('JSHR 14 ta raqamdan iborat bo\'lishi kerak');
+      }
+    }
+    if (!isOneIdUser && (!fullName || !password)) {
+      throw new BadRequestException('Full name and password are required');
+    }
+
+    let hashedPassword = '';
+    if (password) {
+      const salt = await genSalt(10);
+      hashedPassword = await hash(password, salt);
+    }
 
     const user = await this.userModel.create({
-      email,
-      fullName,
+      email: normalizedEmail,
+      fullName: fullName || '',
       password: hashedPassword,
+      pin: isOneIdUser ? normalizedEmail.slice(0, normalizedEmail.lastIndexOf('@')).trim() : undefined,
       role: role || 'USER',
     });
 
