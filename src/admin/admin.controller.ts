@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put, Query, UsePipes, ValidationPipe } from '@nestjs/common';
 import { Auth } from 'src/auth/decorators/auth.decorator';
-import { ApproveInstructorDto, BlockUserDto, CreateDirektorDto, CreateUserDto, DeleteUserDto, UpdateUserDto, UpdateUserRoleDto } from './admin.dto';
+import { ApproveInstructorDto, BlockUserDto, CreateDirektorDto, CreateUserDto, DeleteUserDto, DirektorActionDto, UpdateUserDto, UpdateUserRoleDto } from './admin.dto';
 import { AdminService } from './admin.service';
 
 @Controller('admin')
@@ -111,5 +111,26 @@ export class AdminController {
   @Auth('ADMIN')
   async unblockUser(@Body() body: BlockUserDto) {
     return this.adminService.unblockUser(body.userId);
+  }
+
+  @HttpCode(200)
+  @Put('block-direktor')
+  @Auth('ADMIN')
+  async blockDirektor(@Body() body: DirektorActionDto) {
+    return this.adminService.blockDirektor(body.direktorId);
+  }
+
+  @HttpCode(200)
+  @Put('unblock-direktor')
+  @Auth('ADMIN')
+  async unblockDirektor(@Body() body: DirektorActionDto) {
+    return this.adminService.unblockDirektor(body.direktorId);
+  }
+
+  @HttpCode(200)
+  @Delete('delete-direktor')
+  @Auth('ADMIN')
+  async deleteDirektor(@Body() body: DirektorActionDto) {
+    return this.adminService.deleteDirektor(body.direktorId);
   }
 }

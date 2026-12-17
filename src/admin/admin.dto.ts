@@ -96,6 +96,12 @@ export class DeleteUserDto {
   userId: string;
 }
 
+export class DirektorActionDto {
+  @IsNotEmpty({ message: 'Direktor ID kiritilishi shart' })
+  @IsMongoId({ message: 'Noto\'g\'ri direktor ID' })
+  direktorId: string;
+}
+
 export class BlockUserDto {
   @IsNotEmpty({ message: 'Foydalanuvchi ID kiritilishi shart' })
   @IsMongoId({ message: 'Noto\'g\'ri foydalanuvchi ID' })

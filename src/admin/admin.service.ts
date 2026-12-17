@@ -339,6 +339,32 @@ export class AdminService {
     return this.getUserSpecificFiled(user);
   }
 
+  async blockDirektor(direktorId: string) {
+    const direktor = await this.direktorModel.findByIdAndUpdate(
+      direktorId,
+      { $set: { isBlocked: true } },
+      { new: true },
+    );
+    if (!direktor) throw new NotFoundException('Direktor topilmadi');
+    return { id: String(direktor._id), isBlocked: true };
+  }
+
+  async unblockDirektor(direktorId: string) {
+    const direktor = await this.direktorModel.findByIdAndUpdate(
+      direktorId,
+      { $set: { isBlocked: false } },
+      { new: true },
+    );
+    if (!direktor) throw new NotFoundException('Direktor topilmadi');
+    return { id: String(direktor._id), isBlocked: false };
+  }
+
+  async deleteDirektor(direktorId: string) {
+    const direktor = await this.direktorModel.findByIdAndDelete(direktorId);
+    if (!direktor) throw new NotFoundException('Direktor topilmadi');
+    return { message: 'Direktor o\'chirildi' };
+  }
+
   async deleteUser(userId: string) {
     const user = await this.userModel.findByIdAndDelete(userId);
 
